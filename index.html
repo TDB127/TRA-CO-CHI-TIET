@@ -74,7 +74,7 @@
             "quản lý đất đai": {
                 credit: "160 tín chỉ / 4,5 năm",
                 knowledge: ["Kiến thức khoa học cơ bản y-dược.", "Sản xuất, kiểm nghiệm và phân phối thuốc.", "Quản lý và đảm bảo chất lượng thuốc."],
-                jobs: "Làm việc tại Bệnh viện, dược sĩ lâm sàng tham vấn kê toa..."
+                jobs: "Làm việc tại Bệnh viện, dược sĩ lâm sàng tham vấn kê toa...f"
             },
             "công nghệ kỹ thuật công trình xây dựng": {
                 credit: "160 tín chỉ / 4,5 năm",
@@ -232,7 +232,7 @@
         document.getElementById('searchDetail').addEventListener('input', (e) => {
             const val = e.target.value.toLowerCase().trim();
             const results = document.getElementById('detailResults');
-            const foundKey = Object.keys(majorDetails).find(k => k.includes(val));
+            const foundKey = Object.keys(majorDetails).find(k => k.toLowerCase().includes(val));
             
             if (!val || !foundKey) { results.innerHTML = val ? '<p class="text-slate-400">Không tìm thấy chi tiết ngành này.</p>' : ''; return; }
             
