@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tra cứu Tuyển sinh Đại học</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f8fafc; }
+        .results-scroll { max-height: 500px; overflow-y: auto; }
+        .results-scroll::-webkit-scrollbar { width: 6px; }
+        .results-scroll::-webkit-scrollbar-thumb { background-color: #cbd5e1; border-radius: 10px; }
+    </style>
+</head>
+<body class="min-h-screen p-4 md:p-8">
+
+    <div class="max-w-5xl mx-auto space-y-8">
+        <header class="text-center mb-10">
+            <h1 class="text-3xl font-extrabold text-slate-900">Tra cứu Thông tin Tuyển sinh</h1>
+            <p class="text-slate-500 mt-2">Nhập từ khóa, không cần đúng thứ tự</p>
+        </header>
+
+        <div class="grid md:grid-cols-2 gap-8">
+            <div class="bg-white p-6 rounded-2xl shadow-lg border border-slate-200">
+                <h2 class="text-lg font-bold mb-4 text-blue-700">Tra cứu theo Tổ hợp môn</h2>
+                <input type="text" id="searchCombo" placeholder="VD: Lý Toán Hóa..." class="w-full p-4 border border-slate-300 rounded-xl mb-4 focus:ring-2 focus:ring-blue-400 outline-none">
+                <div id="comboResults" class="space-y-3 results-scroll pr-2"></div>
+            </div>
+
+            <div class="bg-white p-6 rounded-2xl shadow-lg border border-slate-200">
+                <h2 class="text-lg font-bold mb-4 text-emerald-700">Tra cứu theo Ngành</h2>
+                <input type="text" id="searchMajor" placeholder="VD: Công nghệ..." class="w-full p-4 border border-slate-300 rounded-xl mb-4 focus:ring-2 focus:ring-emerald-400 outline-none">
+                <div id="majorResults" class="space-y-3 results-scroll pr-2"></div>
+            </div>
+        </div>
+
+        <div class="bg-white p-6 rounded-2xl shadow-lg border border-slate-200">
+            <h2 class="text-lg font-bold mb-4 text-purple-700">Tra cứu thông tin chi tiết ngành</h2>
+            <input type="text" id="searchDetail" placeholder="Nhập tên ngành..." class="w-full p-4 border border-slate-300 rounded-xl mb-4 focus:ring-2 focus:ring-purple-400 outline-none">
+            <div id="detailResults" class="prose max-w-none text-slate-700"></div>
+        </div>
+    </div>
+
+    <script>
+        const data = {
+           "Quản lý đất đai": ["Toán - Vật lí - Hóa học (A00)", "Toán - Vật lí - Tiếng Anh (A01)", "Toán - Hóa học - Sinh học (B00)", "Ngữ văn - Toán - Tiếng Anh (D01)", "Toán - Vật lí - Tin học (X06)", "Toán - Hóa học - Tin học (X10)"],
+            "Công nghệ kỹ thuật công trình xây dựng": ["Toán - Vật lí - Hóa học (A00)", "Toán - Vật lí - Sinh học (A02)", "Toán - Vật lí - Tiếng Anh (A01)"],
+            "Công nghệ kỹ thuật điện, điện tử": ["Ngữ văn - Toán - Vật lí (C01)", "Toán - Vật lí - Tin học (X06)", "Toán - Vật lí - Công nghệ công nghiệp (X07)", "Ngữ văn - Toán - Tiếng Anh (D01)"],
+            "Logistics và quản lý chuỗi cung ứng": ["Toán - Vật lí - Hóa học (A00)", "Toán - Vật lí - Tiếng Anh (A01)", "Ngữ văn - Toán - Tiếng Anh (D01)", "Ngữ văn - Toán - Vật lí (C01)", "Toán - Tin học - Tiếng Anh (X26)", "Toán - Ngữ văn - Tin học (X02)", "Toán - Vật lí - Tin học (X06)"],
+            "Luật kinh tế": ["Ngữ văn - Lịch sử - Địa lí (C00)", "Ngữ văn - Lịch sử - Tiếng Anh (D14)", "Toán - Giáo dục công dân - Tiếng Anh (D84)", "Ngữ văn - Giáo dục công dân - Tiếng Anh (D66)", "Ngữ văn - Toán - Tiếng Anh (D01)", "Toán - Giáo dục kinh tế và pháp luật - Tiếng Anh (X25)", "Ngữ văn - Giáo dục kinh tế và pháp luật - Tiếng Anh (X78)"],
+            "Thiết kế đồ họa": ["Ngữ văn - Toán - Địa lí (C04)", "Ngữ văn - Toán - Tiếng Anh (D01)", "Toán - Địa lí - Tiếng Anh (D10)", "Ngữ văn - Địa lí - Tiếng Anh (D15)", "Toán - Vật lí - Hóa học (A00)", "Toán - Ngữ văn - Tin học (X02)", "Toán - Vật lí - Tin học (X06)", "Toán - Vật lí - Công nghệ công nghiệp (X07)"],
+            "Ngôn ngữ Anh": ["Ngữ văn - Toán - Tiếng Anh (D01)", "Ngữ văn - Lịch sử - Tiếng Anh (D14)", "Ngữ văn - Địa lí - Tiếng Anh (D15)", "Ngữ văn - Giáo dục công dân - Tiếng Anh (D66)", "Ngữ văn - Giáo dục kinh tế và pháp luật - Tiếng Anh (X78)"],
+            "Văn học": ["Ngữ văn - Toán - Địa lí (C04)", "Ngữ văn - Lịch sử - Địa lí (C00)", "Ngữ văn - Lịch sử - Tiếng Anh (D14)", "Ngữ văn - Địa lí - Tiếng Anh (D15)", "Ngữ văn - Toán - Tiếng Anh (D01)"],
+            "Truyền thông đa phương tiện": ["Toán - Vật lí - Tiếng Anh (A01)", "Ngữ văn - Lịch sử - Địa lí (C00)", "Ngữ văn - Toán - Tiếng Anh (D01)", "Ngữ văn - Địa lí - Tiếng Anh (D15)", "Toán - Vật lí - Hóa học (A00)", "Toán - Ngữ văn - Tin học (X02)"],
+            "Nuôi trồng thuỷ sản": ["Toán - Vật lí - Hóa học (A00)", "Toán - Vật lí - Tiếng Anh (A01)", "Toán - Hóa học - Sinh học (B00)", "Toán - Hóa học - Tiếng Anh (D07)", "Toán - Vật lí - Tin học (X06)", "Toán - Hóa học - Tin học (X10)", "Ngữ văn - Toán - Tiếng Anh (D01)"],
+            "Việt Nam học": ["Ngữ văn - Toán - Tiếng Anh (D01)", "Ngữ văn - Toán - Địa lí (C04)", "Ngữ văn - Lịch sử - Địa lí (C00)", "Ngữ văn - Địa lí - Tiếng Anh (D15)", "Toán - Lịch sử - Địa lí (A07)", "Ngữ văn - Lịch sử - Tiếng Anh (D14)", "Ngữ văn - Giáo dục kinh tế và pháp luật - Tiếng Anh (X78)", "Ngữ văn - Địa lí - Giáo dục kinh tế và pháp luật (X74)", "Ngữ văn - Lịch sử - Giáo dục kinh tế và pháp luật (X70)"],
+            "Thú y": ["Toán - Hóa học - Sinh học (B00)", "Toán - Hóa học - Địa lí (A06)", "Toán - Sinh học - Địa lí (B02)", "Ngữ văn - Toán - Hóa học (C02)", "Toán - Hóa học - Tin học (X10)", "Toán - Sinh học - Tin học (X14)", "Ngữ văn - Toán - Tiếng Anh (D01)"],
+            "Quản trị kinh doanh": ["Toán - Vật lí - Hóa học (A00)", "Toán - Vật lí - Tiếng Anh (A01)", "Ngữ văn - Toán - Tiếng Anh (D01)", "Ngữ văn - Toán - Địa lí (C04)", "Toán - Tin học - Tiếng Anh (X26)", "Toán - Ngữ văn - Tin học (X02)", "Toán - Vật lí - Tin học (X06)"],
+            "Marketing": ["Toán - Vật lí - Hóa học (A00)", "Toán - Vật lí - Tiếng Anh (A01)", "Ngữ văn - Toán - Tiếng Anh (D01)", "Ngữ văn - Toán - Địa lí (C04)", "Toán - Tin học - Tiếng Anh (X26)", "Toán - Ngữ văn - Tin học (X02)", "Toán - Vật lí - Tin học (X06)"],
+            "Kinh doanh quốc tế": ["Toán - Vật lí - Hóa học (A00)", "Toán - Vật lí - Tiếng Anh (A01)", "Ngữ văn - Toán - Tiếng Anh (D01)", "Ngữ văn - Toán - Địa lí (C04)", "Toán - Tin học - Tiếng Anh (X26)", "Toán - Ngữ văn - Tin học (X02)", "Toán - Vật lí - Tin học (X06)"],
+            "Tài chính - Ngân hàng": ["Toán - Vật lí - Hóa học (A00)", "Toán - Vật lí - Tiếng Anh (A01)", "Ngữ văn - Toán - Tiếng Anh (D01)", "Ngữ văn - Toán - Địa lí (C04)", "Toán - Tin học - Tiếng Anh (X26)", "Toán - Ngữ văn - Tin học (X02)", "Toán - Vật lí - Tin học (X06)"],
+            "Kế toán": ["Toán - Vật lí - Hóa học (A00)", "Toán - Vật lí - Tiếng Anh (A01)", "Ngữ văn - Toán - Tiếng Anh (D01)", "Ngữ văn - Toán - Địa lí (C04)", "Toán - Tin học - Tiếng Anh (X26)", "Toán - Ngữ văn - Tin học (X02)", "Toán - Vật lí - Tin học (X06)"],
+            "Công nghệ thực phẩm": ["Toán - Vật lí - Hóa học (A00)", "Toán - Vật lí - Sinh học (A02)", "Toán - Vật lí - Tiếng Anh (A01)", "Toán - Hóa học - Vật lí (C01)", "Toán - Vật lí - Tin học (X06)", "Ngữ văn - Toán - Tiếng Anh (D01)"],
+            "Du lịch": ["Toán - Vật lí - Hóa học (A00)", "Toán - Vật lí - Tiếng Anh (A01)", "Ngữ văn - Toán - Tiếng Anh (D01)", "Ngữ văn - Toán - Địa lí (C04)", "Ngữ văn - Lịch sử - Địa lí (C00)", "Toán - Hóa - Tiếng Anh (D07)", "Toán - Lịch sử - Địa lí (A07)", "Ngữ văn - Lịch sử - Tiếng Anh (D14)", "Ngữ văn - Địa lí - Tiếng Anh (D15)", "Toán - Địa lí - Giáo dục kinh tế và pháp luật (X21)", "Toán - Ngữ văn - Giáo dục kinh tế và pháp luật (X01)", "Toán - Giáo dục kinh tế và pháp luật - Tiếng Anh (X25)"],
+            "Quản trị dịch vụ du lịch và lữ hành": ["Toán - Vật lí - Hóa học (A00)", "Toán - Vật lí - Tiếng Anh (A01)", "Ngữ văn - Toán - Tiếng Anh (D01)", "Ngữ văn - Toán - Địa lí (C04)", "Ngữ văn - Lịch sử - Địa lí (C00)", "Toán - Hóa - Tiếng Anh (D07)", "Toán - Lịch sử - Địa lí (A07)", "Ngữ văn - Lịch sử - Tiếng Anh (D14)", "Ngữ văn - Địa lí - Tiếng Anh (D15)", "Toán - Địa lí - Giáo dục kinh tế và pháp luật (X21)", "Toán - Ngữ văn - Giáo dục kinh tế và pháp luật (X01)", "Toán - Giáo dục kinh tế và pháp luật - Tiếng Anh (X25)"],
+            "Quản trị khách sạn": ["Toán - Vật lí - Hóa học (A00)", "Toán - Vật lí - Tiếng Anh (A01)", "Ngữ văn - Toán - Tiếng Anh (D01)", "Ngữ văn - Toán - Địa lí (C04)", "Ngữ văn - Lịch sử - Địa lí (C00)", "Toán - Hóa - Tiếng Anh (D07)", "Toán - Lịch sử - Địa lí (A07)", "Ngữ văn - Lịch sử - Tiếng Anh (D14)", "Ngữ văn - Địa lí - Tiếng Anh (D15)", "Toán - Địa lí - Giáo dục kinh tế và pháp luật (X21)", "Toán - Ngữ văn - Giáo dục kinh tế và pháp luật (X01)", "Toán - Giáo dục kinh tế và pháp luật - Tiếng Anh (X25)"],
+            "Công nghệ thông tin": ["Toán - Vật lí - Hóa học (A00)", "Toán - Vật lí - Sinh học (A02)", "Toán - Vật lí - Tiếng Anh (A01)", "Ngữ văn - Toán - Vật lí (C01)", "Toán - Vật lí - Tin học (X06)", "Toán - Vật lí - Công nghệ công nghiệp (X07)", "Toán - Tin học - Công nghệ công nghiệp (X56)", "Toán - Hóa học - Tin học (X10)", "Toán - Sinh học - Tin học (X14)", "Toán - Tin học - Tiếng Anh (X26)", "Toán - Ngữ văn - Tin học (X02)", "Ngữ văn - Toán - Tiếng Anh (D01)"],
+            "Dược học": ["Toán - Vật lí - Hóa học (A00)", "Toán - Hóa học - Sinh học (B00)", "Toán - Hóa học - Tiếng Anh (D07)", "Ngữ Văn - Toán - Hóa học (C02)", "Toán - Sinh học - Tiếng Anh (D08)", "Toán - Vật lí - Sinh học (A02)"],
+            "Điều dưỡng": ["Toán - Vật lí - Sinh học (A02)", "Toán - Hóa học - Sinh học (B00)", "Toán - Sinh học - Tiếng Anh (D08)", "Toán - Sinh học - Ngữ văn (B03)", "Toán - Vật lí - Hóa học (A00)"],
+            "Dinh dưỡng": ["Toán - Vật lí - Hóa học (A00)", "Toán - Hóa học - Sinh học (B00)", "Toán - Hóa học - Tiếng Anh (D07)", "Toán - Sinh học - Tiếng Anh (D08)"]
+        };
+
+        const majorDetails = {
+            "quản lý đất đai": {
+                credit: "160 tín chỉ / 4,5 năm",
+                knowledge: ["Kiến thức khoa học cơ bản y-dược.", "Sản xuất, kiểm nghiệm và phân phối thuốc.", "Quản lý và đảm bảo chất lượng thuốc."],
+                jobs: "Làm việc tại Bệnh viện, dược sĩ lâm sàng tham vấn kê toa..."
+            },
+            "công nghệ kỹ thuật công trình xây dựng": {
+                credit: "160 tín chỉ / 4,5 năm",
+                knowledge: ["Kiến thức khoa học cơ bản y-dược.", "Sản xuất, kiểm nghiệm và phân phối thuốc.", "Quản lý và đảm bảo chất lượng thuốc."],
+                jobs: "Làm việc tại Bệnh viện, dược sĩ lâm sàng tham vấn kê toa..."
+            },
+            "Công nghệ kỹ thuật điện, điện tử": {
+                credit: "160 tín chỉ / 4,5 năm",
+                knowledge: ["Kiến thức khoa học cơ bản y-dược.", "Sản xuất, kiểm nghiệm và phân phối thuốc.", "Quản lý và đảm bảo chất lượng thuốc."],
+                jobs: "Làm việc tại Bệnh viện, dược sĩ lâm sàng tham vấn kê toa..."
+            },
+            "Logistics và quản lý chuỗi cung ứng": {
+                credit: "160 tín chỉ / 4,5 năm",
+                knowledge: ["Kiến thức khoa học cơ bản y-dược.", "Sản xuất, kiểm nghiệm và phân phối thuốc.", "Quản lý và đảm bảo chất lượng thuốc."],
+                jobs: "Làm việc tại Bệnh viện, dược sĩ lâm sàng tham vấn kê toa..."
+            },
+            "Luật kinh tế": {
+                credit: "160 tín chỉ / 4,5 năm",
+                knowledge: ["Kiến thức khoa học cơ bản y-dược.", "Sản xuất, kiểm nghiệm và phân phối thuốc.", "Quản lý và đảm bảo chất lượng thuốc."],
+                jobs: "Làm việc tại Bệnh viện, dược sĩ lâm sàng tham vấn kê toa..."
+            },
+            "Thiết kế đồ họa": {
+                credit: "160 tín chỉ / 4,5 năm",
+                knowledge: ["Kiến thức khoa học cơ bản y-dược.", "Sản xuất, kiểm nghiệm và phân phối thuốc.", "Quản lý và đảm bảo chất lượng thuốc."],
+                jobs: "Làm việc tại Bệnh viện, dược sĩ lâm sàng tham vấn kê toa..."
+            },
+            "Ngôn ngữ Anh": {
+                credit: "160 tín chỉ / 4,5 năm",
+                knowledge: ["Kiến thức khoa học cơ bản y-dược.", "Sản xuất, kiểm nghiệm và phân phối thuốc.", "Quản lý và đảm bảo chất lượng thuốc."],
+                jobs: "Làm việc tại Bệnh viện, dược sĩ lâm sàng tham vấn kê toa..."
+            },
+            "Văn học": {
+                credit: "160 tín chỉ / 4,5 năm",
+                knowledge: ["Kiến thức khoa học cơ bản y-dược.", "Sản xuất, kiểm nghiệm và phân phối thuốc.", "Quản lý và đảm bảo chất lượng thuốc."],
+                jobs: "Làm việc tại Bệnh viện, dược sĩ lâm sàng tham vấn kê toa..."
+            },
+            "Truyền thông đa phương tiện": {
+                credit: "160 tín chỉ / 4,5 năm",
+                knowledge: ["Kiến thức khoa học cơ bản y-dược.", "Sản xuất, kiểm nghiệm và phân phối thuốc.", "Quản lý và đảm bảo chất lượng thuốc."],
+                jobs: "Làm việc tại Bệnh viện, dược sĩ lâm sàng tham vấn kê toa..."
+            },
+             "Nuôi trồng thuỷ sản": {
+                credit: "160 tín chỉ / 4,5 năm",
+                knowledge: ["Kiến thức khoa học cơ bản y-dược.", "Sản xuất, kiểm nghiệm và phân phối thuốc.", "Quản lý và đảm bảo chất lượng thuốc."],
+                jobs: "Làm việc tại Bệnh viện, dược sĩ lâm sàng tham vấn kê toa..."
+            },
+             "Việt Nam học": {
+                credit: "160 tín chỉ / 4,5 năm",
+                knowledge: ["Kiến thức khoa học cơ bản y-dược.", "Sản xuất, kiểm nghiệm và phân phối thuốc.", "Quản lý và đảm bảo chất lượng thuốc."],
+                jobs: "Làm việc tại Bệnh viện, dược sĩ lâm sàng tham vấn kê toa..."
+            },
+             "Thú y": {
+                credit: "160 tín chỉ / 4,5 năm",
+                knowledge: ["Kiến thức khoa học cơ bản y-dược.", "Sản xuất, kiểm nghiệm và phân phối thuốc.", "Quản lý và đảm bảo chất lượng thuốc."],
+                jobs: "Làm việc tại Bệnh viện, dược sĩ lâm sàng tham vấn kê toa..."
+            },
+             "Quản trị kinh doanh": {
+                credit: "160 tín chỉ / 4,5 năm",
+                knowledge: ["Kiến thức khoa học cơ bản y-dược.", "Sản xuất, kiểm nghiệm và phân phối thuốc.", "Quản lý và đảm bảo chất lượng thuốc."],
+                jobs: "Làm việc tại Bệnh viện, dược sĩ lâm sàng tham vấn kê toa..."
+            },
+             "Marketing": {
+                credit: "160 tín chỉ / 4,5 năm",
+                knowledge: ["Kiến thức khoa học cơ bản y-dược.", "Sản xuất, kiểm nghiệm và phân phối thuốc.", "Quản lý và đảm bảo chất lượng thuốc."],
+                jobs: "Làm việc tại Bệnh viện, dược sĩ lâm sàng tham vấn kê toa..."
+            },
+             "Kinh doanh quốc tế": {
+                credit: "160 tín chỉ / 4,5 năm",
+                knowledge: ["Kiến thức khoa học cơ bản y-dược.", "Sản xuất, kiểm nghiệm và phân phối thuốc.", "Quản lý và đảm bảo chất lượng thuốc."],
+                jobs: "Làm việc tại Bệnh viện, dược sĩ lâm sàng tham vấn kê toa..."
+            },
+             "Tài chính - Ngân hàng": {
+                credit: "160 tín chỉ / 4,5 năm",
+                knowledge: ["Kiến thức khoa học cơ bản y-dược.", "Sản xuất, kiểm nghiệm và phân phối thuốc.", "Quản lý và đảm bảo chất lượng thuốc."],
+                jobs: "Làm việc tại Bệnh viện, dược sĩ lâm sàng tham vấn kê toa..."
+            },
+             "Kế toán": {
+                credit: "160 tín chỉ / 4,5 năm",
+                knowledge: ["Kiến thức khoa học cơ bản y-dược.", "Sản xuất, kiểm nghiệm và phân phối thuốc.", "Quản lý và đảm bảo chất lượng thuốc."],
+                jobs: "Làm việc tại Bệnh viện, dược sĩ lâm sàng tham vấn kê toa..."
+            },
+             "Công nghệ thực phẩm": {
+                credit: "160 tín chỉ / 4,5 năm",
+                knowledge: ["Kiến thức khoa học cơ bản y-dược.", "Sản xuất, kiểm nghiệm và phân phối thuốc.", "Quản lý và đảm bảo chất lượng thuốc."],
+                jobs: "Làm việc tại Bệnh viện, dược sĩ lâm sàng tham vấn kê toa..."
+            },
+             "Du lịch": {
+                credit: "160 tín chỉ / 4,5 năm",
+                knowledge: ["Kiến thức khoa học cơ bản y-dược.", "Sản xuất, kiểm nghiệm và phân phối thuốc.", "Quản lý và đảm bảo chất lượng thuốc."],
+                jobs: "Làm việc tại Bệnh viện, dược sĩ lâm sàng tham vấn kê toa..."
+            },
+             "Quản trị dịch vụ du lịch và lữ hành": {
+                credit: "160 tín chỉ / 4,5 năm",
+                knowledge: ["Kiến thức khoa học cơ bản y-dược.", "Sản xuất, kiểm nghiệm và phân phối thuốc.", "Quản lý và đảm bảo chất lượng thuốc."],
+                jobs: "Làm việc tại Bệnh viện, dược sĩ lâm sàng tham vấn kê toa..."
+            },
+             "Quản trị khách sạn": {
+                credit: "160 tín chỉ / 4,5 năm",
+                knowledge: ["Kiến thức khoa học cơ bản y-dược.", "Sản xuất, kiểm nghiệm và phân phối thuốc.", "Quản lý và đảm bảo chất lượng thuốc."],
+                jobs: "Làm việc tại Bệnh viện, dược sĩ lâm sàng tham vấn kê toa..."
+            },
+             "Công nghệ thông tin": {
+                credit: "160 tín chỉ / 4,5 năm",
+                knowledge: ["Kiến thức khoa học cơ bản y-dược.", "Sản xuất, kiểm nghiệm và phân phối thuốc.", "Quản lý và đảm bảo chất lượng thuốc."],
+                jobs: "Làm việc tại Bệnh viện, dược sĩ lâm sàng tham vấn kê toa..."
+            },
+             "Dược học": {
+                credit: "160 tín chỉ / 4,5 năm",
+                knowledge: ["Kiến thức khoa học cơ bản y-dược.", "Sản xuất, kiểm nghiệm và phân phối thuốc.", "Quản lý và đảm bảo chất lượng thuốc."],
+                jobs: "Làm việc tại Bệnh viện, dược sĩ lâm sàng tham vấn kê toa..."
+            },
+             "Điều dưỡng": {
+                credit: "160 tín chỉ / 4,5 năm",
+                knowledge: ["Kiến thức khoa học cơ bản y-dược.", "Sản xuất, kiểm nghiệm và phân phối thuốc.", "Quản lý và đảm bảo chất lượng thuốc."],
+                jobs: "Làm việc tại Bệnh viện, dược sĩ lâm sàng tham vấn kê toa..."
+            },
+             "Dinh dưỡng": {
+                credit: "160 tín chỉ / 4,5 năm",
+                knowledge: ["Kiến thức khoa học cơ bản y-dược.", "Sản xuất, kiểm nghiệm và phân phối thuốc.", "Quản lý và đảm bảo chất lượng thuốc."],
+                jobs: "Làm việc tại Bệnh viện, dược sĩ lâm sàng tham vấn kê toa..."
+            }
+           
+        };
+
+        // Tìm kiếm tổ hợp: Cho phép nhập nhiều từ khóa, không cần đúng thứ tự
+        document.getElementById('searchCombo').addEventListener('input', (e) => {
+            const terms = e.target.value.toLowerCase().split(/\s+/).filter(t => t);
+            const results = document.getElementById('comboResults');
+            if (!terms.length) { results.innerHTML = ''; return; }
+            
+            let html = '';
+            for (let major in data) {
+                const matches = data[major].filter(c => terms.every(t => c.toLowerCase().includes(t)));
+                if (matches.length > 0) {
+                    html += `<div class="bg-slate-50 p-4 rounded-xl border"><p class="font-bold">${major}</p>${matches.map(m => `<p class="text-sm">• ${m}</p>`).join('')}</div>`;
+                }
+            }
+            results.innerHTML = html || '<p class="text-slate-400 text-sm">Không tìm thấy tổ hợp phù hợp.</p>';
+        });
+
+        // Tìm kiếm ngành: Tìm theo từ khóa chứa trong tên ngành
+        document.getElementById('searchMajor').addEventListener('input', (e) => {
+            const val = e.target.value.toLowerCase().trim();
+            const results = document.getElementById('majorResults');
+            if (!val) { results.innerHTML = ''; return; }
+            
+            let html = '';
+            Object.keys(data).filter(m => m.toLowerCase().includes(val)).forEach(major => {
+                html += `<div class="bg-slate-50 p-4 rounded-xl border"><p class="font-bold">${major}</p><ul>${data[major].map(c => `<li>• ${c}</li>`).join('')}</ul></div>`;
+            });
+            results.innerHTML = html || '<p class="text-slate-400 text-sm">Không tìm thấy ngành.</p>';
+        });
+
+        // Tìm kiếm chi tiết: Tìm theo từ khóa gần đúng
+        document.getElementById('searchDetail').addEventListener('input', (e) => {
+            const val = e.target.value.toLowerCase().trim();
+            const results = document.getElementById('detailResults');
+            const foundKey = Object.keys(majorDetails).find(k => k.includes(val));
+            
+            if (!val || !foundKey) { results.innerHTML = val ? '<p class="text-slate-400">Không tìm thấy chi tiết ngành này.</p>' : ''; return; }
+            
+            const info = majorDetails[foundKey];
+            results.innerHTML = `<div class="bg-purple-50 p-6 rounded-xl border">
+                <h3 class="font-bold text-lg">${foundKey.toUpperCase()}</h3>
+                <p>Tín chỉ: ${info.credit}</p>
+                <ul class="list-disc pl-5">${info.knowledge.map(k => `<li>${k}</li>`).join('')}</ul>
+                <p>Việc làm: ${info.jobs}</p>
+            </div>`;
+        });
+    </script>
+</body>
+</html>
